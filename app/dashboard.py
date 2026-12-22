@@ -8,6 +8,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN = ROOT / "data" / "clean"
+FAVICON = Path(__file__).resolve().parent / "assets" / "favicon.png"
 
 REGIONS = ["United Kingdom", "Europe", "Rest of World"]
 REGION_COLORS = {"United Kingdom": "#2E5A88", "Europe": "#E07B39", "Rest of World": "#6BA368"}
@@ -20,14 +21,17 @@ TEXT_COLUMNS = ["Invoice", "StockCode", "Description", "Country", "Region", "Wee
 SALES_COLUMNS = ["Invoice", "StockCode", "Description", "Quantity", "InvoiceDate", "Price", "CustomerID",
                  "Country", "IsGuest", "Revenue", "Weekday", "Hour", "Region"]
 
-st.set_page_config(page_title="Online Retail Sales Dashboard", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Online Retail Sales Dashboard", page_icon=str(FAVICON), layout="wide")
 
 st.markdown("""
 <style>
 .block-container {padding-top: 2rem; padding-bottom: 2rem;}
 div[data-testid="stMetricValue"] {font-size: 1.6rem;}
 .insight {background: rgba(46, 90, 136, 0.10); border-left: 4px solid #2E5A88; padding: 0.55rem 0.8rem;
-          border-radius: 4px; font-size: 0.9rem; margin: 0.2rem 0 1rem 0;}
+          border-radius: 4px; font-size: 0.9rem; margin: 0.2rem 0 1rem 0; display: flex; gap: 0.6rem;}
+.insight-icon {font-family: "Material Symbols Rounded"; font-size: 1.25rem; line-height: 1.35rem; color: #2E5A88;
+               font-feature-settings: "liga"; white-space: nowrap; user-select: none; flex: none;}
+[role="tab"] [data-testid="stIconMaterial"] {margin-right: 0.3rem;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -59,7 +63,8 @@ def money(v):
 
 
 def insight(text):
-    st.markdown(f'<div class="insight">💡 {text}</div>', unsafe_allow_html=True)
+    st.markdown('<div class="insight"><span class="insight-icon" aria-hidden="true">lightbulb</span>'
+                f'<div>{text}</div></div>', unsafe_allow_html=True)
 
 
 @st.cache_data(show_spinner="Updating charts…", max_entries=20)
@@ -184,7 +189,8 @@ row2[1].metric("Units sold", f"{k['units'] / 1e6:,.2f}M" if k["units"] >= 1e6 el
 row2[2].metric("Cancellation rate", f"{k['cancel_rate']:.1f}%", help=f"{money(k['cancelled'])} cancelled", border=True)
 
 tab_over, tab_prod, tab_cust, tab_time, tab_ret, tab_data = st.tabs(
-    ["📈 Sales overview", "📦 Products", "👥 Customers", "🕒 When people buy", "↩️ Returns", "ℹ️ About the data"]
+    [":material/monitoring: Sales overview", ":material/inventory_2: Products", ":material/group: Customers",
+     ":material/schedule: When people buy", ":material/assignment_return: Returns", ":material/info: About the data"]
 )
 
 with tab_over:
@@ -232,8 +238,9 @@ with tab_over:
                      title="Top markets by revenue" + (" (UK excluded)" if exclude_uk else ""),
                      labels={"Revenue": "Revenue (£)", "Country": ""})
         fig.update_traces(marker_color=ORANGE, hovertemplate="%{y}<br>£%{x:,.0f}<extra></extra>",
-                          text=[money(v) for v in top["Revenue"]], textposition="outside")
-        fig.update_layout(height=120 + 28 * len(top), margin=dict(t=50, b=10), xaxis_tickprefix="£")
+                          text=[money(v) for v in top["Revenue"]], textposition="outside", cliponaxis=False)
+        fig.update_layout(height=120 + 28 * len(top), margin=dict(t=50, b=10), xaxis_tickprefix="£",
+                          xaxis_range=[0, top["Revenue"].max() * 1.1])
         st.plotly_chart(fig, width="stretch")
         total = data["countries"]["Revenue"].sum()
         leader = cnt.iloc[0]
@@ -393,7 +400,8 @@ with tab_ret:
                      title="Cancellation rate by market (cancelled value ÷ sales value)",
                      labels={"CancelRate": "Cancellation rate (%)", "Country": "", "Above average": ""},
                      hover_data={"Revenue": ":,.0f", "Cancelled": ":,.0f", "Above average": False})
-        fig.add_vline(x=avg, line_dash="dash", line_color=GREY, annotation_text=f"overall {avg:.1f}%")
+        fig.add_vline(x=avg, line_dash="dash", line_color=GREY, annotation_text=f"overall {avg:.1f}%",
+                      annotation_position="top")
         fig.update_layout(height=140 + 28 * len(ct), margin=dict(t=50, b=10), legend=dict(orientation="h", y=-0.12))
         st.plotly_chart(fig, width="stretch")
         worst = ct.iloc[-1]
